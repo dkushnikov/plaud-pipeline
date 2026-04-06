@@ -44,15 +44,18 @@ class PipelineStatus:
         return "\n".join(lines)
 
 
-def _fm_get(path: Path, key: str) -> str:
+def fm_get(path: Path, key: str) -> str:
     """Extract a frontmatter field value from a markdown file."""
     try:
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.startswith(f"{key}:"):
-                val = line[len(key) + 1 :].strip()
-                return val.strip('"').strip("'")
-            if line == "---" and not line.startswith("---"):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        if not lines or lines[0].strip() != "---":
+            return ""
+        for line in lines[1:]:
+            if line.strip() == "---":
                 break
+            if line.startswith(f"{key}:"):
+                val = line[len(key) + 1:].strip()
+                return val.strip('"').strip("'")
     except (OSError, UnicodeDecodeError):
         pass
     return ""
@@ -75,7 +78,7 @@ def scan_pipeline(data_dir: Path) -> PipelineStatus:
         if not source.exists():
             continue
 
-        plaud_id = _fm_get(source, "plaud_id")
+        plaud_id = fm_get(source, "plaud_id")
         if plaud_id and plaud_id in seen_ids:
             continue
         if plaud_id:
@@ -84,11 +87,11 @@ def scan_pipeline(data_dir: Path) -> PipelineStatus:
         rec = RecordingInfo(
             folder=folder.name,
             plaud_id=plaud_id,
-            date=_fm_get(source, "recorded"),
-            title=_fm_get(source, "title"),
-            device=_fm_get(source, "device"),
-            category=_fm_get(source, "category"),
-            sensitivity=_fm_get(source, "sensitivity"),
+            date=fm_get(source, "recorded"),
+            title=fm_get(source, "title"),
+            device=fm_get(source, "device"),
+            category=fm_get(source, "category"),
+            sensitivity=fm_get(source, "sensitivity"),
         )
 
         extract = folder / "extract.md"

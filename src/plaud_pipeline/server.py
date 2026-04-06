@@ -6,7 +6,7 @@ from fastmcp import FastMCP
 
 from plaud_pipeline.config import load_config, PlaudConfig
 from plaud_pipeline.classify import resolve_device, classify_category, classify_sensitivity
-from plaud_pipeline.status import scan_pipeline, _fm_get
+from plaud_pipeline.status import scan_pipeline, fm_get
 
 mcp = FastMCP(
     "plaud-pipeline",
@@ -16,8 +16,14 @@ mcp = FastMCP(
 )
 
 
+_cached_config: PlaudConfig | None = None
+
+
 def _get_config() -> PlaudConfig:
-    return load_config()
+    global _cached_config
+    if _cached_config is None:
+        _cached_config = load_config()
+    return _cached_config
 
 
 def _get_data_dir() -> Path:
@@ -101,7 +107,7 @@ def plaud_get_transcript(recording_id: str, max_tokens: int = 4000) -> str:
         source = folder / "source.md"
         if not source.exists():
             continue
-        pid = _fm_get(source, "plaud_id")
+        pid = fm_get(source, "plaud_id")
         if (pid and pid.startswith(recording_id)) or folder.name.startswith(recording_id):
             text = source.read_text(encoding="utf-8", errors="replace")
             if max_tokens and len(text) > max_tokens:
@@ -130,31 +136,34 @@ def plaud_classify(recording_id: str = "", dry_run: bool = False) -> str:
         if not source.exists():
             continue
 
-        pid = _fm_get(source, "plaud_id")
+        pid = fm_get(source, "plaud_id")
         if recording_id and not (pid.startswith(recording_id) or folder.name.startswith(recording_id)):
             continue
 
         # Skip already classified unless targeting specific recording
-        existing_cat = _fm_get(source, "category")
+        existing_cat = fm_get(source, "category")
         if existing_cat and not recording_id:
             continue
 
-        title = _fm_get(source, "title") or folder.name
-        serial = _fm_get(source, "device_serial")
-        scene = int(_fm_get(source, "scene") or "1")
-        speakers = int(_fm_get(source, "speakers") or "1")
-        duration = _fm_get(source, "duration") or "0s"
+        title = fm_get(source, "title") or folder.name
+        serial = fm_get(source, "device_serial")
+        scene = int(fm_get(source, "scene") or "1")
+        speakers = int(fm_get(source, "speakers") or "1")
+        duration = fm_get(source, "duration") or "0s"
 
         device = resolve_device(serial, scene, cfg)
         category, confidence = classify_category(title, device, speakers, duration, cfg)
         sensitivity = classify_sensitivity(category, device)
 
-        action = "would classify" if dry_run else "classified"
+        action = "would classify" if dry_run else "classified (write-back pending)"
         results.append(f"  {folder.name}: {action} → {category} ({sensitivity}, {confidence})")
 
     if not results:
         return "No recordings to classify."
-    prefix = "Dry run — " if dry_run else ""
+    if dry_run:
+        prefix = "Dry run — "
+    else:
+        prefix = "Note: write-back to frontmatter not yet implemented. "
     return f"{prefix}{len(results)} recording(s):\n" + "\n".join(results)
 
 
@@ -175,7 +184,7 @@ def plaud_health() -> str:
         if not source.exists():
             issues.append(f"  ghost folder (no source.md): {folder.name}")
             continue
-        pid = _fm_get(source, "plaud_id")
+        pid = fm_get(source, "plaud_id")
         if pid:
             all_ids.append(pid)
 

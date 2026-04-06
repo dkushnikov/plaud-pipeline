@@ -13,11 +13,11 @@ Voice recording pipeline: Sync → Classify → Extract → Process.
 |------|-------------|
 | `plaud_status` | Pipeline overview (counts by stage) |
 | `plaud_list` | List recordings with filters |
-| `plaud_sync` | Pull new recordings from Plaud API |
+| `plaud_sync` | Pull new recordings from Plaud API **(not yet implemented)** |
 | `plaud_classify` | Classify recordings (dry_run available) |
 | `plaud_health` | Check for duplicates, ghost folders |
 | `plaud_get_transcript` | Read a specific recording's transcript |
-| `plaud_quota` | Check remaining transcription quota |
+| `plaud_quota` | Check remaining transcription quota **(requires plaud-unofficial on path)** |
 
 ## Classification Categories
 

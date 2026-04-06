@@ -15,8 +15,8 @@ Claude Code plugin with MCP server for Plaud voice recording pipeline.
 
 - `plaud_status` — pipeline overview
 - `plaud_list` — browse recordings with filters
-- `plaud_sync` — pull new recordings from Plaud API
-- `plaud_classify` — classify by category/sensitivity
+- `plaud_sync` — pull new recordings from Plaud API (not yet implemented)
+- `plaud_classify` — classify by category/sensitivity (write-back pending)
 - `plaud_health` — integrity checks
 - `plaud_get_transcript` — read a recording's transcript
-- `plaud_quota` — check remaining quota
+- `plaud_quota` — check remaining quota (requires plaud-unofficial on path)
