@@ -1,0 +1,24 @@
+[project]
+name = "plaud-pipeline"
+version = "0.1.0"
+description = "Voice recording pipeline for Plaud devices — MCP server + Claude Code plugin"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "fastmcp>=2.0.0",
+    # plaud-unofficial is a scripts repo (no pyproject.toml/setup.py) — vendored locally at src/plaud_pipeline/vendor/
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+plaud-pipeline = "plaud_pipeline.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
