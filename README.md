@@ -1,6 +1,6 @@
 # plaud-pipeline
 
-> **Unofficial.** This project is not affiliated with, endorsed by, or connected to [Plaud](https://www.plaud.ai/) in any way. It uses a reverse-engineered API that may break at any time. Use at your own risk.
+> **Unofficial.** This project is not affiliated with, endorsed by, or connected to [Plaud](https://www.plaud.ai/) in any way. It uses a reverse-engineered API that may break at any time. This tool accesses your own data using your own authentication credentials and does not bypass any security measures. By using it, you accept responsibility for compliance with Plaud's terms of service. Use at your own risk.
 
 Claude Code plugin with an MCP server for Plaud voice recording pipeline.
 
