@@ -1,7 +1,8 @@
 __pycache__/
-*.py[cod]
+*.pyc
 *.egg-info/
 dist/
 build/
-.venv/
-*.egg
+.env
+plaud.yaml
+.sync-index.json
