@@ -1,12 +1,66 @@
 # plaud-pipeline
 
-Claude Code plugin with an MCP server for [Plaud](https://www.plaud.ai/) voice recording pipeline.
+> **Unofficial.** This project is not affiliated with, endorsed by, or connected to [Plaud](https://www.plaud.ai/) in any way. It uses a reverse-engineered API that may break at any time. Use at your own risk.
+
+Claude Code plugin with an MCP server for Plaud voice recording pipeline.
 
 Plaud is a voice recording device (Pin for personal, Note for meetings). This plugin provides MCP tools that let Claude work with your recordings: check pipeline status, browse and filter recordings, read transcripts, classify by category, and run health checks.
 
-## What it does
+## Quick start
 
-Your Plaud recordings live as folders with `source.md` (transcript + metadata) files. This plugin scans that directory and exposes it as MCP tools that Claude can call natively:
+### Prerequisites
+
+- [Claude Code](https://claude.ai/code) installed
+- A Plaud account with recordings at [web.plaud.ai](https://web.plaud.ai)
+- Python 3.10+
+
+### 1. Install the plugin
+
+```bash
+claude plugin marketplace add https://github.com/dkushnikov/plaud-pipeline
+claude plugin install plaud-pipeline
+```
+
+### 2. Get your Plaud token
+
+1. Open [web.plaud.ai](https://web.plaud.ai) in Chrome and log in
+2. Open DevTools (F12) → Console tab
+3. Run: `localStorage.getItem('tokenstr')`
+4. Copy the result (it starts with `bearer eyJ...`)
+
+### 3. Set up your recordings directory
+
+You need a local directory with your Plaud recordings as `source.md` files. Two options:
+
+**Option A — Sync with plaud-unofficial (recommended):**
+```bash
+pip install git+https://github.com/dkushnikov/plaud-unofficial.git
+python -m plaud_client sync --output ~/plaud-recordings --no-audio
+```
+
+**Option B — If you already have recordings** synced by another tool, point `PLAUD_DATA_DIR` to that directory. Expected structure:
+```
+your-recordings/
+  └── YYYY-MM-DD_recording-id/
+      ├── source.md      ← YAML frontmatter + transcript
+      └── audio.wav      ← optional
+```
+
+### 4. Export environment variables
+
+Add to your `~/.zshrc` (or `~/.bashrc`):
+```bash
+export PLAUD_TOKEN="bearer eyJ...your-token-here"
+export PLAUD_DATA_DIR="$HOME/plaud-recordings"  # path from step 3
+```
+
+Restart your shell: `source ~/.zshrc`
+
+### 5. Test
+
+Start a new Claude Code session and run `/plaud-status`. You should see your recording counts.
+
+## What it does
 
 | Tool | Description |
 |------|-------------|
@@ -18,45 +72,18 @@ Your Plaud recordings live as folders with `source.md` (transcript + metadata) f
 | `plaud_quota` | Check remaining Plaud transcription quota |
 | `plaud_sync` | Pull new recordings from Plaud API *(not yet implemented)* |
 
-## Install
+## Optional: classification config
 
-```bash
-# Add as local marketplace
-claude plugin marketplace add /path/to/plaud-pipeline
-
-# Install the plugin
-claude plugin install plaud-pipeline
-```
-
-Or from GitHub:
-```bash
-claude plugin marketplace add https://github.com/dkushnikov/plaud-pipeline
-claude plugin install plaud-pipeline
-```
-
-## Configuration
-
-### Required: environment variables
-
-```bash
-# Get token from web.plaud.ai → DevTools Console → localStorage.getItem('tokenstr')
-export PLAUD_TOKEN="bearer eyJ..."
-
-# Path to your recordings directory
-export PLAUD_DATA_DIR="/path/to/your/plaud/recordings"
-```
-
-### Optional: plaud.yaml
-
-Create `plaud.yaml` in your data directory (or `~/.config/plaud/plaud.yaml`) for device mapping and classification rules:
+Create `plaud.yaml` in your recordings directory to customize classification:
 
 ```yaml
 # Map your device serial numbers to types
+# Find serials: web.plaud.ai → Settings → Device Info, or check source.md frontmatter (device_serial field)
 devices:
   "YOUR_PIN_SERIAL": pin
   "YOUR_NOTE_SERIAL": note
 
-# Classification keywords
+# Keywords for classification rules
 classification:
   work_keywords: [meeting, standup, sprint, review, planning]
   personal_keywords: [diary, reflection, journal]
@@ -66,21 +93,9 @@ classification:
     zoom: work-meeting
 ```
 
-Without a config file, built-in defaults apply (English keywords, no device mapping).
+Without this file, built-in defaults apply (English keywords, no device mapping — all devices treated as "unknown").
 
-## Data format
-
-The plugin expects a directory of recording folders:
-
-```
-$PLAUD_DATA_DIR/
-  └── YYYY-MM-DD_plaud_id/
-      ├── source.md      ← immutable, created by sync
-      ├── extract.md     ← metadata card (optional, created by extract workflow)
-      └── audio.wav      ← optional
-```
-
-`source.md` has YAML frontmatter (plaud_id, title, device, recorded date, etc.) followed by the transcript.
+**Finding your device serial:** look at any `source.md` file — the `device_serial` field in frontmatter is your serial number. Or check the Plaud app settings.
 
 ## Classification
 
@@ -88,7 +103,7 @@ Six categories, assigned by device type + keyword matching + speaker count:
 
 | Category | Typical source |
 |----------|---------------|
-| `work-meeting` | Note device, work calendar match |
+| `work-meeting` | Note device, work keywords in title |
 | `work-1on1` | "1-1" / "1on1" pattern in title |
 | `personal-diary` | Solo Pin recording |
 | `personal-conversation` | Multi-speaker Pin with personal keywords |
@@ -99,26 +114,18 @@ Sensitivity routing: `work` → shared, `personal` → personal only, `private`/
 
 ## Current limitations
 
-- **`plaud_sync` is a stub** — sync from Plaud API not yet ported. Use existing sync scripts or the [plaud-unofficial](https://github.com/dkushnikov/plaud-unofficial) client directly.
-- **`plaud_classify` is read-only** — returns proposed classifications but doesn't write to frontmatter yet. Use `dry_run=true` (or `false`, same behavior currently).
-- **`plaud_quota` requires `plaud_client`** — install [plaud-unofficial](https://github.com/dkushnikov/plaud-unofficial) and ensure it's on your Python path.
+- **`plaud_sync` is a stub** — sync from Plaud API is not yet ported into the plugin. Use [plaud-unofficial](https://github.com/dkushnikov/plaud-unofficial) CLI directly to sync recordings, then point `PLAUD_DATA_DIR` at the output.
+- **`plaud_classify` is read-only** — returns proposed classifications but doesn't write back to frontmatter yet.
+- **`plaud_quota` requires `plaud_client`** on your Python path — `pip install git+https://github.com/dkushnikov/plaud-unofficial.git`
+- **Unofficial API** — Plaud may change their API at any time. Token lifecycle appears long-lived (months of daily use), but may vary.
 
 ## Development
 
 ```bash
-# Install in dev mode
 pip install -e ".[dev]"
-
-# Run tests
 pytest tests/ -v
-
-# Run MCP server directly
 python -m plaud_pipeline --transport stdio
 ```
-
-## Unofficial API
-
-This plugin uses the [Plaud unofficial API](https://github.com/dkushnikov/plaud-unofficial) — a reverse-engineered client. Plaud may change their API at any time. Token lifecycle appears to be long-lived (months), but your mileage may vary.
 
 ## License
 

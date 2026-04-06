@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "plaud-pipeline",
-  "description": "Voice recording pipeline for Plaud devices — MCP server with sync, classify, status tools.",
+  "description": "Unofficial voice recording pipeline for Plaud devices — MCP server with sync, classify, status tools. Not affiliated with Plaud.",
   "owner": {
     "name": "Dmitry Kushnikov",
     "email": "dkushnikov@gmail.com"
