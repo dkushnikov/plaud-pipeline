@@ -34,8 +34,8 @@ Voice recording pipeline: Sync → Classify → Extract → Process.
 
 | Level | Where it goes |
 |-------|--------------|
-| `work` | Shared / work vault |
-| `personal` | Personal vault only |
+| `work` | Shared / work context |
+| `personal` | Personal context only |
 | `private` | HOLD — user decides |
 | `unknown` | HOLD — awaits classification |
 
@@ -43,8 +43,8 @@ Voice recording pipeline: Sync → Classify → Extract → Process.
 
 1. **Sync** — `plaud_sync` pulls new recordings → creates `source.md` (immutable)
 2. **Classify** — `plaud_classify` assigns category + sensitivity from config rules
-3. **Extract** — creates `extract.md` metadata card (interactive, via vault commands)
-4. **Process** — deep analysis to vault-specific output (interactive, via vault commands)
+3. **Extract** — creates `extract.md` metadata card (interactive, user-driven)
+4. **Process** — deep analysis with routing to appropriate destination (interactive, user-driven)
 
 ## Configuration
 

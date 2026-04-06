@@ -1,4 +1,4 @@
-"""Tests for classification engine — ported from Atlas tests/test_plaud_classify.py."""
+"""Tests for classification engine."""
 
 from plaud_pipeline.classify import resolve_device, classify_category, classify_sensitivity
 from plaud_pipeline.config import PlaudConfig
@@ -6,7 +6,7 @@ from plaud_pipeline.config import PlaudConfig
 
 def _cfg(**overrides) -> PlaudConfig:
     defaults = dict(
-        devices={"8820B50253581945": "pin", "8883164043105543": "note"},
+        devices={"0000000000000001": "pin", "0000000000000002": "note"},
         work_keywords=["meeting", "standup", "sprint", "board", "strateg"],
         personal_keywords=["diary", "reflection", "дневник", "conversation"],
     )
@@ -18,11 +18,11 @@ def _cfg(**overrides) -> PlaudConfig:
 
 def test_pin_serial():
     cfg = _cfg()
-    assert resolve_device("8820B50253581945", 1, cfg) == "pin"
+    assert resolve_device("0000000000000001", 1, cfg) == "pin"
 
 def test_note_serial():
     cfg = _cfg()
-    assert resolve_device("8883164043105543", 1, cfg) == "note"
+    assert resolve_device("0000000000000002", 1, cfg) == "note"
 
 def test_zoom_scene():
     cfg = _cfg()

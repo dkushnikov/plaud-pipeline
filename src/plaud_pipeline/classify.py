@@ -1,7 +1,4 @@
-"""Classification engine — config-driven, no hardcoded serials or keywords.
-
-Ported from ~/Atlas/bin/plaud_classify.py with config parameterization.
-"""
+"""Classification engine — config-driven, no hardcoded serials or keywords."""
 
 import re
 

@@ -1,4 +1,4 @@
-"""Status scanner — port of plaud-status.sh to Python.
+"""Status scanner for Plaud recording pipeline.
 
 Scans recording folders, reads source.md/extract.md frontmatter,
 derives pipeline status. Deduplicates by plaud_id.

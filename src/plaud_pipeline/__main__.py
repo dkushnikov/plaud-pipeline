@@ -15,10 +15,7 @@ def main():
     )
     args = parser.parse_args()
 
-    if args.transport == "stdio":
-        mcp.run(transport="stdio")
-    else:
-        mcp.run(transport="sse")
+    mcp.run(transport=args.transport)
 
 
 if __name__ == "__main__":

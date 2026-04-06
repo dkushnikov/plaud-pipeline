@@ -6,3 +6,5 @@ build/
 .env
 plaud.yaml
 .sync-index.json
+.pytest_cache/
+.venv/
