@@ -6,7 +6,7 @@ requires-python = ">=3.10"
 license = "MIT"
 dependencies = [
     "fastmcp>=2.0.0",
-    # plaud-unofficial is a scripts repo (no pyproject.toml/setup.py) — vendored locally at src/plaud_pipeline/vendor/
+    "plaud-unofficial @ git+https://github.com/dkushnikov/plaud-unofficial.git@main",
     "pyyaml>=6.0",
 ]
 
