@@ -1,0 +1,16 @@
+# Plaud Pipeline Configuration
+# Copy to $PLAUD_DATA_DIR/plaud.yaml or ~/.config/plaud/plaud.yaml
+
+# Device serial → type mapping (find serials in Plaud app settings)
+devices:
+  # "YOUR_PIN_SERIAL": pin
+  # "YOUR_NOTE_SERIAL": note
+
+# Classification rules
+classification:
+  work_keywords: [meeting, standup, sprint, review, planning, sync]
+  personal_keywords: [diary, reflection, journal]
+  default_category_by_device:
+    pin: personal-diary
+    note: work-meeting
+    zoom: work-meeting
