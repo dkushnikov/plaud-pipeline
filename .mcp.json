@@ -1,0 +1,11 @@
+{
+  "plaud": {
+    "command": "python3",
+    "args": ["-m", "plaud_pipeline", "--transport", "stdio"],
+    "env": {
+      "PLAUD_TOKEN": "${PLAUD_TOKEN}",
+      "PLAUD_DATA_DIR": "${PLAUD_DATA_DIR}",
+      "PLAUD_API_DOMAIN": "${PLAUD_API_DOMAIN}"
+    }
+  }
+}
