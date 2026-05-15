@@ -1,11 +1,11 @@
 {
   "name": "plaud-pipeline",
-  "version": "0.1.0",
-  "description": "Unofficial voice recording pipeline for Plaud devices: sync, classify, status via MCP tools. Not affiliated with Plaud.",
+  "version": "0.2.0",
+  "description": "Pipeline operations for already-synced Plaud voice recordings: status, classification, health checks. For raw recording access (list, transcript, audio), install the official @plaud-ai/mcp separately.",
   "author": {
     "name": "Dmitry Kushnikov"
   },
   "repository": "https://github.com/dkushnikov/plaud-pipeline",
   "license": "MIT",
-  "keywords": ["plaud", "voice", "recordings", "pipeline", "transcription"]
+  "keywords": ["plaud", "voice", "recordings", "pipeline", "classification"]
 }

@@ -10,9 +10,13 @@ from plaud_pipeline.status import scan_pipeline, fm_get
 
 mcp = FastMCP(
     "plaud-pipeline",
-    instructions="Voice recording pipeline tools for Plaud devices. "
-    "Use plaud_status for pipeline overview, plaud_list to browse recordings, "
-    "plaud_get_transcript to read a specific recording.",
+    instructions=(
+        "Pipeline operations on already-synced Plaud recordings (local source.md files). "
+        "Use plaud_status for pipeline overview, plaud_classify to assign categories, "
+        "plaud_health to find duplicates and ghost folders. "
+        "For raw recording access (list recordings, get transcript, download audio), "
+        "use the official @plaud-ai/mcp server registered separately in Claude Code."
+    ),
 )
 
 
@@ -51,70 +55,6 @@ def plaud_status(verbose: bool = False) -> str:
             f"{rec.category or '-':20s} {rec.status:12s} {(rec.title or '-')[:50]}"
         )
     return "\n".join(lines)
-
-
-@mcp.tool()
-def plaud_list(
-    status: str = "",
-    category: str = "",
-    date: str = "",
-    limit: int = 20,
-) -> str:
-    """List recordings with filters. Compact output: id + date + title + status per row.
-
-    Args:
-        status: Filter by status (synced, extracted, processed, pending-transcript).
-        category: Filter by category (work-meeting, personal-diary, etc.).
-        date: Filter by date prefix (e.g., "2026-01" or "2026-01-15").
-        limit: Max rows to return (default 20).
-    """
-    result = scan_pipeline(_get_data_dir())
-    recs = result.recordings
-
-    if status:
-        recs = [r for r in recs if r.status == status]
-    if category:
-        recs = [r for r in recs if r.category == category]
-    if date:
-        recs = [r for r in recs if r.date.startswith(date)]
-
-    total_matching = len(recs)
-    recs = recs[:limit]
-    if not recs:
-        return "No recordings found matching filters."
-
-    lines = [f"Showing {len(recs)} recording(s):"]
-    for rec in recs:
-        lines.append(f"  {rec.plaud_id[:8] if rec.plaud_id else '-':8s} {rec.date or '-':12s} {rec.status:15s} {(rec.title or '-')[:45]}")
-
-    if total_matching > limit:
-        lines.append(f"  ... ({total_matching - limit} more, use limit= to see more)")
-    return "\n".join(lines)
-
-
-@mcp.tool()
-def plaud_get_transcript(recording_id: str, max_tokens: int = 4000) -> str:
-    """Get transcript for a specific recording.
-
-    Args:
-        recording_id: Plaud ID (full or first 8 chars) or folder name.
-        max_tokens: Approximate max characters to return (default 4000). Set 0 for full.
-    """
-    data_dir = _get_data_dir()
-    for folder in sorted(data_dir.iterdir()):
-        if not folder.is_dir():
-            continue
-        source = folder / "source.md"
-        if not source.exists():
-            continue
-        pid = fm_get(source, "plaud_id")
-        if (pid and pid.startswith(recording_id)) or folder.name.startswith(recording_id):
-            text = source.read_text(encoding="utf-8", errors="replace")
-            if max_tokens and len(text) > max_tokens:
-                return text[:max_tokens] + f"\n\n[TRUNCATED — showing {max_tokens}/{len(text)} chars. Set max_tokens=0 for full.]"
-            return text
-
-    return f"Recording not found: {recording_id}"
 
 
 @mcp.tool()
@@ -202,31 +142,3 @@ def plaud_health() -> str:
     if not issues:
         return "Health: all checks passed ✓"
     return "Health issues found:\n" + "\n".join(issues)
-
-
-@mcp.tool()
-def plaud_quota() -> str:
-    """Check remaining Plaud transcription quota."""
-    cfg = _get_config()
-    if not cfg.token:
-        return "Error: PLAUD_TOKEN not set. Cannot check quota."
-
-    try:
-        from plaud_client import PlaudClient
-        client = PlaudClient(cfg.token, api_domain=cfg.api_domain)
-        quota = client.get_transcription_quota()
-        return f"Transcription quota: {quota}"
-    except ImportError:
-        return "Error: plaud_client not available. Install plaud-unofficial or add it to path."
-    except Exception as e:
-        return f"Error checking quota: {e}"
-
-
-@mcp.tool()
-def plaud_sync(no_audio: bool = True) -> str:
-    """Pull new recordings from Plaud API and create source.md files.
-
-    Args:
-        no_audio: Skip audio file download (default True).
-    """
-    return "plaud_sync: not yet implemented. Sync logic will be ported in a future phase."
