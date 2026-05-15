@@ -1,10 +1,8 @@
 # plaud-pipeline
 
-> **Unofficial.** This project is not affiliated with, endorsed by, or connected to [Plaud](https://www.plaud.ai/) in any way. It uses a reverse-engineered API that may break at any time. This tool accesses your own data using your own authentication credentials and does not bypass any security measures. By using it, you accept responsibility for compliance with Plaud's terms of service. Use at your own risk.
+Claude Code plugin with an MCP server for **local pipeline operations** on already-synced Plaud voice recordings.
 
-Claude Code plugin with an MCP server for Plaud voice recording pipeline.
-
-Plaud is a voice recording device (Pin for personal, Note for meetings). This plugin provides MCP tools that let Claude work with your recordings: check pipeline status, browse and filter recordings, read transcripts, classify by category, and run health checks.
+Plaud is a voice recording device (Pin for personal, Note for meetings). This plugin focuses on the parts that live on your disk after sync: status overview, classification by category + sensitivity, and health checks. For raw recording access (list recordings, get transcripts, download audio), use the [official Plaud MCP](https://docs.plaud.ai/documentation/plaud_app/mcp) — registered separately in Claude Code.
 
 ## Quick start
 
@@ -13,32 +11,39 @@ Plaud is a voice recording device (Pin for personal, Note for meetings). This pl
 - [Claude Code](https://claude.ai/code) installed
 - A Plaud account with recordings at [web.plaud.ai](https://web.plaud.ai)
 - Python 3.10+
+- Node.js 20+ (for the official Plaud CLI/MCP)
 
-### 1. Install the plugin
+### 1. Install this plugin
 
 ```bash
 claude plugin marketplace add https://github.com/dkushnikov/plaud-pipeline
 claude plugin install plaud-pipeline
 ```
 
-### 2. Get your Plaud token
+### 2. Install Plaud's official CLI + MCP
 
-1. Open [web.plaud.ai](https://web.plaud.ai) in Chrome and log in
-2. Open DevTools (F12) → Console tab
-3. Run: `localStorage.getItem('tokenstr')`
-4. Copy the result (it starts with `bearer eyJ...`)
-
-### 3. Set up your recordings directory
-
-You need a local directory with your Plaud recordings as `source.md` files. Two options:
-
-**Option A — Sync with plaud-unofficial (recommended):**
 ```bash
-pip install git+https://github.com/dkushnikov/plaud-unofficial.git
-python -m plaud_client sync --output ~/plaud-recordings --no-audio
+npm install -g @plaud-ai/cli @plaud-ai/mcp
+plaud login          # OAuth via browser, writes tokens to ~/.plaud/tokens.json
 ```
 
-**Option B — If you already have recordings** synced by another tool, point `PLAUD_DATA_DIR` to that directory. Expected structure:
+Add the official MCP to your Claude Code config (`~/.claude.json`):
+
+```json
+{
+  "mcpServers": {
+    "plaud-official": {
+      "command": "npx",
+      "args": ["-y", "@plaud-ai/mcp@latest"]
+    }
+  }
+}
+```
+
+### 3. Point `PLAUD_DATA_DIR` at your recordings
+
+You need a local directory with your Plaud recordings as `source.md` files. Expected structure:
+
 ```
 your-recordings/
   └── YYYY-MM-DD_recording-id/
@@ -46,17 +51,15 @@ your-recordings/
       └── audio.wav      ← optional
 ```
 
-### 4. Export environment variables
-
 Add to your `~/.zshrc` (or `~/.bashrc`):
+
 ```bash
-export PLAUD_TOKEN="bearer eyJ...your-token-here"
-export PLAUD_DATA_DIR="$HOME/plaud-recordings"  # path from step 3
+export PLAUD_DATA_DIR="$HOME/plaud-recordings"
 ```
 
-Restart your shell: `source ~/.zshrc`
+Sync is handled outside this plugin — by the `plaud` CLI directly or by an external sync script (e.g., `~/Atlas/bin/plaud-sync.py`) that shells out to `plaud` CLI to populate the data directory.
 
-### 5. Test
+### 4. Test
 
 Start a new Claude Code session and run `/plaud-status`. You should see your recording counts.
 
@@ -65,12 +68,10 @@ Start a new Claude Code session and run `/plaud-status`. You should see your rec
 | Tool | Description |
 |------|-------------|
 | `plaud_status` | Pipeline overview — counts by stage (synced/extracted/processed) |
-| `plaud_list` | Browse recordings with filters (date, status, category) |
-| `plaud_get_transcript` | Read a recording's transcript (truncated by default for context budget) |
 | `plaud_classify` | Classify recordings by category + sensitivity using configurable rules |
 | `plaud_health` | Integrity checks — duplicates, ghost folders |
-| `plaud_quota` | Check remaining Plaud transcription quota |
-| `plaud_sync` | Pull new recordings from Plaud API *(not yet implemented)* |
+
+For listing recordings, fetching transcripts, downloading audio, or AI summaries — use Plaud's official MCP tools (`list_files`, `get_transcript`, `get_note`, `get_file`).
 
 ## Optional: classification config
 
@@ -112,12 +113,10 @@ Six categories, assigned by device type + keyword matching + speaker count:
 
 Sensitivity routing: `work` → shared, `personal` → personal only, `private`/`unknown` → hold for review.
 
-## Current limitations
+## Notes
 
-- **`plaud_sync` is a stub** — sync from Plaud API is not yet ported into the plugin. Use [plaud-unofficial](https://github.com/dkushnikov/plaud-unofficial) CLI directly to sync recordings, then point `PLAUD_DATA_DIR` at the output.
 - **`plaud_classify` is read-only** — returns proposed classifications but doesn't write back to frontmatter yet.
-- **`plaud_quota` requires `plaud_client`** on your Python path — `pip install git+https://github.com/dkushnikov/plaud-unofficial.git`
-- **Unofficial API** — Plaud may change their API at any time. Token lifecycle appears long-lived (months of daily use), but may vary.
+- **Auth is delegated** to the official `@plaud-ai/cli` and `@plaud-ai/mcp` (OAuth). This plugin no longer reads `PLAUD_TOKEN`.
 
 ## Development
 

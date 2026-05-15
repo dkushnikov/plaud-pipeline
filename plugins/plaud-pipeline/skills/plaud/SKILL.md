@@ -1,23 +1,34 @@
 ---
 name: plaud
-description: "This skill should be used when the user explicitly mentions 'plaud', 'плод', 'плауд', 'plaud status', 'plaud extract', 'plaud sync', 'plaud classify', 'pipeline health', 'transcription quota', or references _inputs/Plaud/. Provides 7 MCP tools for voice recording pipeline operations. Do NOT trigger on generic 'recording', 'transcript', or 'meeting' without explicit Plaud mention."
+description: "This skill should be used when the user explicitly mentions 'plaud', 'плод', 'плауд', 'plaud status', 'pipeline status', 'pipeline health', 'plaud classify', 'classify pending', or references _inputs/Plaud/. Provides 3 MCP tools for local pipeline operations on already-synced recordings. Do NOT trigger on generic 'recording', 'transcript', or 'meeting' without explicit Plaud mention. For raw recording access (list, transcript, audio), use the official @plaud-ai/mcp tools instead."
 ---
 
 # Plaud Pipeline
 
-Voice recording pipeline: Sync → Classify → Extract → Process.
+Local pipeline operations on Plaud voice recordings already synced to disk as `source.md` files.
 
-## Available MCP Tools
+## Available MCP Tools (this plugin)
 
 | Tool | What it does |
 |------|-------------|
-| `plaud_status` | Pipeline overview (counts by status, verbose mode available) |
-| `plaud_list` | List recordings with filters (`status`, `category`, `date`, `limit`) |
-| `plaud_sync` | Pull new recordings from Plaud API **(not yet implemented)** |
-| `plaud_classify` | Classify recordings (dry_run available) **(write-back not yet implemented)** |
-| `plaud_health` | Check for duplicates, ghost folders |
-| `plaud_get_transcript` | Read a specific recording's transcript (truncated by default) |
-| `plaud_quota` | Check transcription quota **(requires plaud_client from plaud-unofficial)** |
+| `plaud_status` | Pipeline overview — counts by stage (synced/extracted/processed); verbose mode lists per-recording table |
+| `plaud_classify` | Classify recordings by category + sensitivity using configured rules (dry-run available; write-back not yet implemented) |
+| `plaud_health` | Integrity checks — duplicate IDs, ghost folders (no source.md) |
+
+## When NOT to use this skill — use `@plaud-ai/mcp` instead
+
+For raw recording access (Plaud server-side data), use the **official Plaud MCP** tools:
+
+| User intent | Use official tool |
+|---|---|
+| "show / list / find my recordings" | `list_files` |
+| "get transcript of <recording>" | `get_transcript` |
+| "get AI summary / notes" | `get_note` |
+| "show recording details" | `get_file` |
+| "download audio of <recording>" | `get_file` → presigned URL |
+| "log me into Plaud" | `login` |
+
+This pipeline plugin only reads **local files** that have already been synced — it does not call Plaud's API.
 
 ## Classification Categories
 
@@ -41,13 +52,14 @@ Voice recording pipeline: Sync → Classify → Extract → Process.
 
 ## Pipeline Stages
 
-1. **Sync** — `plaud_sync` pulls new recordings → creates `source.md` (immutable)
+1. **Sync** — `~/Atlas/bin/plaud-sync.py` (server cron) pulls new recordings via `plaud` CLI → creates `source.md` (immutable)
 2. **Classify** — `plaud_classify` assigns category + sensitivity from config rules
 3. **Extract** — creates `extract.md` metadata card (interactive, user-driven)
 4. **Process** — deep analysis with routing to appropriate destination (interactive, user-driven)
 
 ## Configuration
 
-- `PLAUD_TOKEN` + `PLAUD_DATA_DIR` environment variables (required)
-- `PLAUD_API_DOMAIN` environment variable (optional, defaults to EU API)
+- `PLAUD_DATA_DIR` environment variable (required) — path to the recordings root directory
 - `plaud.yaml` in data dir for devices + classification rules (optional)
+
+Plaud API auth is handled by the official `@plaud-ai/cli` and `@plaud-ai/mcp` (OAuth tokens in `~/.plaud/tokens.json`). This plugin no longer reads `PLAUD_TOKEN`.
